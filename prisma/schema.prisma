@@ -1,0 +1,457 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// User Management
+model User {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  name                  String?
+  password              String?
+  emailVerified         DateTime?
+  image                 String?
+  phone                 String?
+  dateOfBirth           DateTime?
+  gender                String?
+
+  // Address Information
+  addresses             Address[]
+
+  // Shopping
+  orders                Order[]
+  wishlistItems         WishlistItem[]
+  cart                  CartItem[]
+  reviews               Review[]
+
+  // Account Status
+  isActive              Boolean   @default(true)
+  role                  UserRole  @default(USER)
+
+  // Timestamps
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([email])
+  @@index([role])
+  @@index([createdAt])
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  VENDOR
+}
+
+model Address {
+  id                    String    @id @default(cuid())
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title                 String    // Home, Office, etc.
+  firstName             String
+  lastName              String
+  phone                 String
+  email                 String
+
+  // UAE Address Fields
+  streetAddress         String
+  buildingNumber        String?
+  apartmentNumber       String?
+  city                  String    // Dubai, Abu Dhabi, Sharjah, etc.
+  emirate               String
+  postalCode            String?
+
+  country               String    @default("United Arab Emirates")
+
+  isDefault             Boolean   @default(false)
+  isActive              Boolean   @default(true)
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+// Product Management
+model Category {
+  id                    String    @id @default(cuid())
+  name                  String    @unique
+  slug                  String    @unique
+  description           String?
+  image                 String?
+  parentId              String?
+  parent                Category? @relation("ParentChild", fields: [parentId], references: [id], onDelete: SetNull)
+  children              Category[] @relation("ParentChild")
+
+  products              Product[]
+
+  isActive              Boolean   @default(true)
+  displayOrder          Int       @default(0)
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([slug])
+  @@index([parentId])
+}
+
+model Product {
+  id                    String    @id @default(cuid())
+  name                  String
+  slug                  String    @unique
+  description           String?
+  descriptionLong       String?
+
+  // Pricing
+  price                 Float
+  compareAtPrice        Float?
+  cost                  Float?
+
+  // Images
+  image                 String?   // Primary image
+  images                String[]  // Additional images (JSON array)
+
+  // Categories & Tags
+  categoryId            String
+  category              Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  tags                  String[]  // JSON array for tags
+
+  // Inventory
+  sku                   String    @unique
+  barcode               String?
+  quantity              Int       @default(0)
+  trackInventory        Boolean   @default(true)
+  lowStockAlert         Int       @default(10)
+
+  // Personalization
+  isPersonalizable      Boolean   @default(false)
+  personalizationText   String?
+
+  // Shipping
+  weight                Float?    // in kg
+  dimensions            String?   // JSON: {length, width, height}
+  requiresRefrigeration Boolean   @default(false)
+
+  // SEO
+  metaTitle             String?
+  metaDescription       String?
+  metaKeywords          String?
+
+  // Status
+  isActive              Boolean   @default(true)
+  isFeatured            Boolean   @default(false)
+  isNew                 Boolean   @default(false)
+  isOnSale              Boolean   @default(false)
+
+  // Relationships
+  orderItems            OrderItem[]
+  reviews               Review[]
+  wishlistItems         WishlistItem[]
+
+  // Timestamps
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([categoryId])
+  @@index([slug])
+  @@index([sku])
+  @@index([isActive])
+  @@index([createdAt])
+  @@fulltext([name, description])
+}
+
+model Review {
+  id                    String    @id @default(cuid())
+  productId             String
+  product               Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  rating                Int       // 1-5
+  title                 String?
+  comment               String?
+
+  helpful               Int       @default(0)
+  unhelpful             Int       @default(0)
+
+  isVerified            Boolean   @default(false)
+  status                ReviewStatus @default(PENDING)
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([productId])
+  @@index([userId])
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// Shopping Cart
+model CartItem {
+  id                    String    @id @default(cuid())
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  productId             String
+  quantity              Int       @default(1)
+
+  personalizationText   String?
+  selectedVariants      String?   // JSON: {color, size, etc}
+
+  addedAt               DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([userId, productId])
+  @@index([userId])
+}
+
+// Wishlist
+model WishlistItem {
+  id                    String    @id @default(cuid())
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId             String
+  product               Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  addedAt               DateTime  @default(now())
+
+  @@unique([userId, productId])
+  @@index([userId])
+}
+
+// Orders
+model Order {
+  id                    String    @id @default(cuid())
+  orderNumber           String    @unique
+
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Pricing
+  subtotal              Float
+  tax                   Float     @default(0)
+  shippingCost          Float     @default(0)
+  discountAmount        Float     @default(0)
+  total                 Float
+
+  // Items
+  items                 OrderItem[]
+
+  // Customer Info
+  billingAddress        String    // JSON
+  shippingAddress       String    // JSON
+  customerEmail         String
+  customerPhone         String
+
+  // Shipping
+  shippingMethod        ShippingMethod @default(STANDARD)
+  trackingNumber        String?
+  estimatedDelivery     DateTime?
+
+  // Coupon
+  couponCode            String?
+  couponId              String?
+  coupon                Coupon?   @relation(fields: [couponId], references: [id], onDelete: SetNull)
+
+  // Payment
+  paymentMethod         PaymentMethod
+  paymentStatus         PaymentStatus @default(PENDING)
+  paymentIntentId       String?   // Stripe/PayPal ID
+
+  // Status
+  status                OrderStatus @default(PENDING)
+  notes                 String?
+  cancelReason          String?
+
+  // Timestamps
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  paidAt                DateTime?
+  shippedAt             DateTime?
+  deliveredAt           DateTime?
+  cancelledAt           DateTime?
+
+  @@index([userId])
+  @@index([orderNumber])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id                    String    @id @default(cuid())
+  orderId               String
+  order                 Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  productId             String
+  product               Product   @relation(fields: [productId], references: [id])
+
+  quantity              Int
+  price                 Float     // Price at time of purchase
+
+  personalizationText   String?
+  selectedVariants      String?   // JSON
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+enum PaymentMethod {
+  CREDIT_CARD
+  DEBIT_CARD
+  PAYPAL
+  APPLE_PAY
+  GOOGLE_PAY
+  CASH_ON_DELIVERY
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum ShippingMethod {
+  STANDARD
+  EXPRESS
+  OVERNIGHT
+  SAME_DAY
+  PICKUP
+}
+
+// Coupons & Promotions
+model Coupon {
+  id                    String    @id @default(cuid())
+  code                  String    @unique
+  description           String?
+
+  discountType          DiscountType @default(PERCENTAGE)
+  discountValue         Float
+  maxDiscount           Float?
+
+  // Usage
+  usageLimit            Int?
+  usageCount            Int       @default(0)
+  usageLimitPerUser     Int?      @default(1)
+
+  // Conditions
+  minimumPurchase       Float?
+  applicableCategories  String[]  // JSON array of category IDs
+  applicableProducts    String[]  // JSON array of product IDs
+
+  // Dates
+  startDate             DateTime
+  expiryDate            DateTime
+
+  // Status
+  isActive              Boolean   @default(true)
+
+  orders                Order[]
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([code])
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+  FREE_SHIPPING
+}
+
+// Content Management
+model BlogPost {
+  id                    String    @id @default(cuid())
+  title                 String
+  slug                  String    @unique
+  excerpt               String?
+  content               String
+  featuredImage         String?
+
+  author                String?
+  category              String?
+  tags                  String[]  // JSON
+
+  metaTitle             String?
+  metaDescription       String?
+
+  isPublished           Boolean   @default(false)
+  publishedAt           DateTime?
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([slug])
+  @@index([isPublished])
+}
+
+model FAQ {
+  id                    String    @id @default(cuid())
+  question              String
+  answer                String
+  category              String?
+
+  displayOrder          Int       @default(0)
+  isActive              Boolean   @default(true)
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}
+
+model Newsletter {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  name                  String?
+
+  isSubscribed          Boolean   @default(true)
+  subscribedAt          DateTime  @default(now())
+  unsubscribedAt        DateTime?
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([email])
+}
+
+// Analytics
+model PageView {
+  id                    String    @id @default(cuid())
+  userId                String?
+  sessionId             String
+  page                  String
+  referrer              String?
+  userAgent             String?
+
+  createdAt             DateTime  @default(now())
+
+  @@index([userId])
+  @@index([sessionId])
+  @@index([createdAt])
+}
