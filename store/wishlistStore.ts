@@ -1,60 +1,51 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { WishlistItem, Product } from '@/types';
 
-export interface WishlistState {
-  items: (WishlistItem & { product?: Product })[];
-  addItem: (product: Product) => void;
-  removeItem: (productId: string) => void;
-  clearWishlist: () => void;
-  isInWishlist: (productId: string) => boolean;
-  getItemCount: () => number;
+export interface WishlistItemState {
+  id: string;
+  productId: string;
+  name: string;
+  price: number;
+  image?: string;
+  addedAt: Date;
 }
 
-export const useWishlistStore = create<WishlistState>()(
+interface WishlistStore {
+  items: WishlistItemState[];
+  addItem: (item: WishlistItemState) => void;
+  removeItem: (productId: string) => void;
+  clearWishlist: () => void;
+  getItemCount: () => number;
+  isInWishlist: (productId: string) => boolean;
+}
+
+export const useWishlistStore = create<WishlistStore>()(
   persist(
     (set, get) => ({
       items: [],
-
-      addItem: (product) => {
+      
+      addItem: (item) =>
         set((state) => {
-          const exists = state.items.some((item) => item.productId === product.id);
-
-          if (exists) {
-            return state;
-          }
-
-          return {
-            items: [
-              ...state.items,
-              {
-                id: `${product.id}-${Date.now()}`,
-                userId: '',
-                productId: product.id,
-                product,
-                addedAt: new Date(),
-              },
-            ],
-          };
-        });
-      },
-
-      removeItem: (productId) => {
+          const exists = state.items.some((i) => i.productId === item.productId);
+          if (exists) return state;
+          return { items: [...state.items, item] };
+        }),
+      
+      removeItem: (productId) =>
         set((state) => ({
-          items: state.items.filter((item) => item.productId !== productId),
-        }));
-      },
-
-      clearWishlist: () => {
-        set({ items: [] });
-      },
-
-      isInWishlist: (productId) => {
-        return get().items.some((item) => item.productId === productId);
-      },
-
+          items: state.items.filter((i) => i.productId !== productId),
+        })),
+      
+      clearWishlist: () => set({ items: [] }),
+      
       getItemCount: () => {
-        return get().items.length;
+        const state = get();
+        return state.items.length;
+      },
+      
+      isInWishlist: (productId) => {
+        const state = get();
+        return state.items.some((i) => i.productId === productId);
       },
     }),
     {

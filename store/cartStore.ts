@@ -1,100 +1,85 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { CartItem, Product } from '@/types';
 
-export interface CartState {
-  items: (CartItem & { product?: Product })[];
-  addItem: (product: Product, quantity: number, personalizationText?: string) => void;
+export interface CartItemState {
+  id: string;
+  productId: string;
+  name: string;
+  price: number;
+  quantity: number;
+  image?: string;
+  personalizationText?: string;
+}
+
+interface CartStore {
+  items: CartItemState[];
+  addItem: (item: CartItemState) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
-  getTotal: () => number;
+  getItemCount: () => number;
   getSubtotal: () => number;
   getTax: () => number;
-  getItemCount: () => number;
+  getTotal: () => number;
 }
 
-const TAX_RATE = 0.05;
+const TAX_RATE = 0.05; // 5%
 
-export const useCartStore = create<CartState>()(
+export const useCartStore = create<CartStore>()(  
   persist(
     (set, get) => ({
       items: [],
-
-      addItem: (product, quantity, personalizationText) => {
+      
+      addItem: (item) =>
         set((state) => {
-          const existingItem = state.items.find((item) => item.productId === product.id);
-
+          const existingItem = state.items.find((i) => i.productId === item.productId);
           if (existingItem) {
             return {
-              items: state.items.map((item) =>
-                item.productId === product.id
-                  ? { ...item, quantity: item.quantity + quantity }
-                  : item
+              items: state.items.map((i) =>
+                i.productId === item.productId
+                  ? { ...i, quantity: i.quantity + item.quantity }
+                  : i
               ),
             };
           }
-
-          return {
-            items: [
-              ...state.items,
-              {
-                id: `${product.id}-${Date.now()}`,
-                userId: '',
-                productId: product.id,
-                quantity,
-                personalizationText,
-                product,
-                addedAt: new Date(),
-                updatedAt: new Date(),
-              },
-            ],
-          };
-        });
-      },
-
-      removeItem: (productId) => {
+          return { items: [...state.items, item] };
+        }),
+      
+      removeItem: (productId) =>
         set((state) => ({
-          items: state.items.filter((item) => item.productId !== productId),
-        }));
-      },
-
-      updateQuantity: (productId, quantity) => {
-        if (quantity <= 0) {
-          get().removeItem(productId);
-          return;
-        }
-
+          items: state.items.filter((i) => i.productId !== productId),
+        })),
+      
+      updateQuantity: (productId, quantity) =>
         set((state) => ({
-          items: state.items.map((item) =>
-            item.productId === productId ? { ...item, quantity } : item
+          items: state.items.map((i) =>
+            i.productId === productId ? { ...i, quantity } : i
           ),
-        }));
-      },
-
-      clearCart: () => {
-        set({ items: [] });
-      },
-
-      getSubtotal: () => {
-        return get().items.reduce((total, item) => {
-          return total + (item.product?.price || 0) * item.quantity;
-        }, 0);
-      },
-
-      getTax: () => {
-        const subtotal = get().getSubtotal();
-        return Number((subtotal * TAX_RATE).toFixed(2));
-      },
-
-      getTotal: () => {
-        const subtotal = get().getSubtotal();
-        const tax = get().getTax();
-        return Number((subtotal + tax).toFixed(2));
-      },
-
+        })),
+      
+      clearCart: () => set({ items: [] }),
+      
       getItemCount: () => {
-        return get().items.reduce((count, item) => count + item.quantity, 0);
+        const state = get();
+        return state.items.reduce((total, item) => total + item.quantity, 0);
+      },
+      
+      getSubtotal: () => {
+        const state = get();
+        return state.items.reduce((total, item) => total + item.price * item.quantity, 0);
+      },
+      
+      getTax: () => {
+        const state = get();
+        const subtotal = state.items.reduce((total, item) => total + item.price * item.quantity, 0);
+        return subtotal * TAX_RATE;
+      },
+      
+      getTotal: () => {
+        const state = get();
+        const subtotal = state.items.reduce((total, item) => total + item.price * item.quantity, 0);
+        const tax = subtotal * TAX_RATE;
+        return subtotal + tax;
       },
     }),
     {

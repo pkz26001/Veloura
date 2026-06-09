@@ -1,161 +1,159 @@
 'use client';
 
-import React from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Product } from '@/types';
-import { Heart, ShoppingCart, Eye } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useWishlistStore } from '@/store/wishlistStore';
+import { Heart, ShoppingCart, Eye } from 'lucide-react';
 import { useCartStore } from '@/store/cartStore';
-import { formatPrice, calculateDiscount } from '@/utils/helpers';
-import { ROUTES } from '@/utils/constants';
-import { useState } from 'react';
+import { useWishlistStore } from '@/store/wishlistStore';
+import { Product } from '@/types';
+import { formatPrice } from '@/utils/helpers';
 
 interface ProductCardProps {
   product: Product;
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const [imageError, setImageError] = useState(false);
-  const wishlistStore = useWishlistStore();
-  const cartStore = useCartStore();
-  const isInWishlist = wishlistStore.isInWishlist(product.id);
+  const [isHovered, setIsHovered] = useState(false);
+  const { addItem: addToCart } = useCartStore();
+  const { addItem: addToWishlist, removeItem: removeFromWishlist, isInWishlist } = useWishlistStore();
+  const inWishlist = isInWishlist(product.id);
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
-    cartStore.addItem(product, 1);
+    addToCart({
+      id: product.id,
+      productId: product.id,
+      name: product.name,
+      price: product.price,
+      quantity: 1,
+      image: product.image,
+    });
   };
 
-  const handleWishlist = (e: React.MouseEvent) => {
+  const handleToggleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (isInWishlist) {
-      wishlistStore.removeItem(product.id);
+    if (inWishlist) {
+      removeFromWishlist(product.id);
     } else {
-      wishlistStore.addItem(product);
+      addToWishlist({
+        id: product.id,
+        productId: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.image,
+        addedAt: new Date(),
+      });
     }
   };
 
-  const discount =
-    product.compareAtPrice && product.compareAtPrice > product.price
-      ? calculateDiscount(product.compareAtPrice, product.price)
-      : 0;
-
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      viewport={{ once: true }}
-      className="group"
-    >
-      <Link href={ROUTES.PRODUCT(product.slug)}>
-        <div className="relative overflow-hidden rounded-lg bg-gray-100 aspect-square">
-          {/* Product Image */}
-          {!imageError && product.image ? (
+    <Link href={`/products/${product.slug}`}>
+      <motion.div
+        whileHover={{ y: -8 }}
+        className="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-shadow"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        {/* Image Container */}
+        <div className="relative overflow-hidden bg-luxury-ivory h-56">
+          {product.image ? (
             <Image
               src={product.image}
               alt={product.name}
               fill
-              className="object-cover group-hover:scale-110 transition duration-300"
-              onError={() => setImageError(true)}
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              className="object-cover"
+              onError={(e) => {
+                e.currentTarget.src = 'https://via.placeholder.com/300x300?text=Product';
+              }}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gray-200">
-              <span className="text-gray-400">No Image</span>
+            <div className="w-full h-full flex items-center justify-center bg-gray-200 text-gray-400">
+              No Image
             </div>
           )}
 
-          {/* Discount Badge */}
-          {discount > 0 && (
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="absolute top-3 right-3 bg-luxury-pink text-white px-3 py-1 rounded-full text-sm font-semibold"
-            >
-              -{discount}%
-            </motion.div>
+          {/* Badge */}
+          {product.isOnSale && (
+            <div className="absolute top-3 right-3 bg-luxury-pink text-white px-3 py-1 rounded-full text-sm font-semibold">
+              Sale
+            </div>
           )}
-
-          {/* New Badge */}
           {product.isNew && (
-            <div className="absolute top-3 left-3 bg-luxury-navy text-white px-3 py-1 rounded-full text-sm font-semibold">
+            <div className="absolute top-3 left-3 bg-luxury-gold text-white px-3 py-1 rounded-full text-sm font-semibold">
               New
             </div>
           )}
 
-          {/* Hover Actions */}
-          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition duration-300 flex items-center justify-center gap-4">
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={handleWishlist}
-              className={`p-2 rounded-full ${
-                isInWishlist
-                  ? 'bg-luxury-pink text-white'
-                  : 'bg-white text-luxury-navy hover:bg-luxury-pink hover:text-white'
-              } transition`}
+          {/* Overlay Actions */}
+          {isHovered && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="absolute inset-0 bg-black/40 flex items-center justify-center gap-4"
             >
-              <Heart className="h-5 w-5 fill-current" />
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={handleAddToCart}
-              className="p-2 rounded-full bg-luxury-gold text-white hover:bg-luxury-gold/90 transition"
-            >
-              <ShoppingCart className="h-5 w-5" />
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              className="p-2 rounded-full bg-white text-luxury-navy hover:bg-luxury-gold hover:text-white transition"
-            >
-              <Eye className="h-5 w-5" />
-            </motion.button>
-          </div>
-
-          {/* Stock Status */}
-          {product.quantity <= 0 && (
-            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-              <span className="text-white font-semibold">Out of Stock</span>
-            </div>
+              <button
+                onClick={handleAddToCart}
+                className="bg-luxury-gold hover:bg-luxury-gold/90 text-white p-3 rounded-full transition"
+                title="Add to cart"
+              >
+                <ShoppingCart className="h-6 w-6" />
+              </button>
+              <button
+                className="bg-white hover:bg-gray-100 text-luxury-navy p-3 rounded-full transition"
+                title="Quick view"
+              >
+                <Eye className="h-6 w-6" />
+              </button>
+            </motion.div>
           )}
+
+          {/* Wishlist Button */}
+          <button
+            onClick={handleToggleWishlist}
+            className="absolute bottom-3 right-3 bg-white hover:bg-luxury-ivory p-2 rounded-full transition"
+            title={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+          >
+            <Heart
+              className={`h-5 w-5 transition ${
+                inWishlist
+                  ? 'fill-luxury-pink text-luxury-pink'
+                  : 'text-gray-400 hover:text-luxury-pink'
+              }`}
+            />
+          </button>
         </div>
 
-        {/* Product Info */}
-        <div className="mt-4 space-y-2">
-          <h3 className="font-semibold text-luxury-navy line-clamp-2 group-hover:text-luxury-gold transition">
+        {/* Content */}
+        <div className="p-4">
+          <p className="text-sm text-gray-500 mb-1">{product.name.split(' ')[0]}</p>
+          <h3 className="font-semibold text-luxury-navy mb-2 line-clamp-2 text-sm">
             {product.name}
           </h3>
 
-          {product.description && (
-            <p className="text-sm text-gray-600 line-clamp-1">{product.description}</p>
-          )}
-
-          {/* Pricing */}
-          <div className="flex items-center gap-2 pt-2">
-            <span className="text-lg font-bold text-luxury-gold">{formatPrice(product.price)}</span>
-            {product.compareAtPrice && product.compareAtPrice > product.price && (
+          {/* Price */}
+          <div className="flex items-center gap-2 mb-3">
+            <span className="text-lg font-bold text-luxury-gold">
+              {formatPrice(product.price)}
+            </span>
+            {product.compareAtPrice && (
               <span className="text-sm text-gray-400 line-through">
                 {formatPrice(product.compareAtPrice)}
               </span>
             )}
           </div>
 
-          {/* Add to Cart Button */}
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={handleAddToCart}
-            disabled={product.quantity <= 0}
-            className="w-full mt-3 py-2 bg-luxury-navy text-white rounded-lg font-semibold hover:bg-luxury-navy/90 disabled:opacity-50 disabled:cursor-not-allowed transition"
-          >
-            Add to Cart
-          </motion.button>
+          {/* Stock Status */}
+          <div className="text-xs">
+            {product.quantity > 0 ? (
+              <span className="text-green-600 font-semibold">In Stock</span>
+            ) : (
+              <span className="text-red-600 font-semibold">Out of Stock</span>
+            )}
+          </div>
         </div>
-      </Link>
-    </motion.div>
+      </motion.div>
+    </Link>
   );
 }

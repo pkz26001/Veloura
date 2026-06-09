@@ -1,130 +1,105 @@
-export const APP_CONFIG = {
-  name: 'Veloura',
-  description: 'Premium eCommerce gift platform for Dubai',
-  url: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-  email: 'support@veloura.ae',
-  phone: '+971-4-VELOURA',
-};
-
-export const COLORS = {
-  primary: '#C8A96A',
-  secondary: '#0F172A',
-  accent: '#E11D48',
-  background: '#F8F5F0',
-  foreground: '#1E293B',
-};
-
+// Application Routes
 export const ROUTES = {
   HOME: '/',
   PRODUCTS: '/products',
-  PRODUCT: (slug: string) => `/products/${slug}`,
-  CATEGORIES: '/categories',
-  CATEGORY: (slug: string) => `/categories/${slug}`,
   CART: '/cart',
-  CHECKOUT: '/checkout',
   WISHLIST: '/wishlist',
-  DASHBOARD: '/dashboard',
-  ORDERS: '/dashboard/orders',
-  ORDER: (id: string) => `/dashboard/orders/${id}`,
-  PROFILE: '/dashboard/profile',
-  ADDRESSES: '/dashboard/addresses',
+  CHECKOUT: '/checkout',
   LOGIN: '/auth/login',
   REGISTER: '/auth/register',
-  FORGOT_PASSWORD: '/auth/forgot-password',
-  RESET_PASSWORD: (token: string) => `/auth/reset-password?token=${token}`,
+  DASHBOARD: '/dashboard',
+  PROFILE: '/dashboard/profile',
+  ORDERS: '/dashboard/orders',
+  ADMIN: '/admin',
+  CATEGORIES: '/categories',
   GIFT_FINDER: '/gift-finder',
   BLOG: '/blog',
-  BLOG_POST: (slug: string) => `/blog/${slug}`,
-  FAQ: '/faq',
   CONTACT: '/contact',
   ABOUT: '/about',
+  FAQ: '/faq',
   PRIVACY: '/privacy',
   TERMS: '/terms',
-  ADMIN: '/admin',
-  ADMIN_DASHBOARD: '/admin/dashboard',
-  ADMIN_PRODUCTS: '/admin/products',
-  ADMIN_ORDERS: '/admin/orders',
-  ADMIN_USERS: '/admin/users',
-  ADMIN_COUPONS: '/admin/coupons',
-};
+  ERROR: '/error',
+} as const;
 
-export const PAYMENT_METHODS = {
-  CREDIT_CARD: 'CREDIT_CARD',
-  DEBIT_CARD: 'DEBIT_CARD',
-  PAYPAL: 'PAYPAL',
-  APPLE_PAY: 'APPLE_PAY',
-  GOOGLE_PAY: 'GOOGLE_PAY',
-  CASH_ON_DELIVERY: 'CASH_ON_DELIVERY',
-  BANK_TRANSFER: 'BANK_TRANSFER',
-};
+// Application Configuration
+export const APP_CONFIG = {
+  name: 'Veloura',
+  description: 'Premium eCommerce gift platform for UAE',
+  url: 'https://veloura.ae',
+  supportEmail: 'support@veloura.ae',
+  supportPhone: '+971-4-VELOURA',
+} as const;
 
-export const ORDER_STATUSES = {
-  PENDING: 'PENDING',
-  CONFIRMED: 'CONFIRMED',
-  PROCESSING: 'PROCESSING',
-  SHIPPED: 'SHIPPED',
-  DELIVERED: 'DELIVERED',
-  CANCELLED: 'CANCELLED',
-  RETURNED: 'RETURNED',
-};
+// Currency Configuration
+export const CURRENCY = {
+  code: 'AED',
+  symbol: 'د.إ',
+  locale: 'en-AE',
+} as const;
 
-export const SHIPPING_METHODS = {
-  STANDARD: { name: 'Standard Delivery', price: 20, days: '1-2' },
-  EXPRESS: { name: 'Express Delivery', price: 50, days: 'Same Day' },
-  OVERNIGHT: { name: 'Overnight Delivery', price: 80, days: 'Overnight' },
-  SAME_DAY: { name: 'Same Day Delivery', price: 150, days: 'Same Day' },
-  PICKUP: { name: 'Store Pickup', price: 0, days: '2-3 hours' },
-};
+// Social Links
+export const SOCIAL_LINKS = {
+  facebook: 'https://facebook.com/veloura',
+  instagram: 'https://instagram.com/veloura',
+  twitter: 'https://twitter.com/veloura',
+  whatsapp: 'https://wa.me/971',
+} as const;
 
+// Delivery Options
+export const DELIVERY_OPTIONS = [
+  { id: 'standard', label: 'Standard (1-2 days)', price: 20 },
+  { id: 'express', label: 'Express (Same Day)', price: 50 },
+  { id: 'overnight', label: 'Overnight', price: 80 },
+  { id: 'pickup', label: 'Store Pickup', price: 0 },
+] as const;
+
+// Payment Methods
+export const PAYMENT_METHODS = [
+  { id: 'card', label: 'Credit/Debit Card', icon: '💳' },
+  { id: 'paypal', label: 'PayPal', icon: '🅿️' },
+  { id: 'applePay', label: 'Apple Pay', icon: '🍎' },
+  { id: 'googlePay', label: 'Google Pay', icon: '🔵' },
+  { id: 'cod', label: 'Cash on Delivery', icon: '💵' },
+] as const;
+
+// Occasions
+export const OCCASIONS = [
+  'Birthday',
+  'Anniversary',
+  'Wedding',
+  'Engagement',
+  'Baby Shower',
+  'Congratulations',
+  'Get Well Soon',
+  'Sympathy',
+  'Graduation',
+  'Eid',
+  'Christmas',
+  'New Year',
+  'Valentine\'s Day',
+  'Mother\'s Day',
+  'Father\'s Day',
+  'Corporate',
+] as const;
+
+// Product Categories
+export const CATEGORIES = [
+  { id: 'flowers', name: 'Flowers', slug: 'flowers' },
+  { id: 'cakes', name: 'Cakes', slug: 'cakes' },
+  { id: 'chocolates', name: 'Chocolates', slug: 'chocolates' },
+  { id: 'hampers', name: 'Hampers', slug: 'hampers' },
+  { id: 'perfumes', name: 'Perfumes', slug: 'perfumes' },
+  { id: 'jewelry', name: 'Jewelry', slug: 'jewelry' },
+  { id: 'watches', name: 'Watches', slug: 'watches' },
+  { id: 'personalized', name: 'Personalized', slug: 'personalized' },
+] as const;
+
+// Tax Rates
 export const TAX_RATE = 0.05; // 5% VAT
 
-export const PAGINATION = {
-  DEFAULT_LIMIT: 12,
-  MAX_LIMIT: 100,
-};
-
-export const AI_GIFT_FINDER_CATEGORIES = [
-  { id: '1', label: 'Birthday', emoji: '🎂' },
-  { id: '2', label: 'Anniversary', emoji: '💑' },
-  { id: '3', label: 'Wedding', emoji: '💍' },
-  { id: '4', label: 'Corporate', emoji: '💼' },
-  { id: '5', label: 'Eid', emoji: '🎉' },
-  { id: '6', label: 'Ramadan', emoji: '🌙' },
-  { id: '7', label: 'Just Because', emoji: '💝' },
-];
-
-export const BUDGET_RANGES = [
-  { id: '1', label: 'Under AED 200', min: 0, max: 200 },
-  { id: '2', label: 'AED 200 - 500', min: 200, max: 500 },
-  { id: '3', label: 'AED 500 - 1000', min: 500, max: 1000 },
-  { id: '4', label: 'AED 1000+', min: 1000, max: Infinity },
-];
-
-export const RECIPIENT_TYPES = [
-  { id: '1', label: 'Wife/Girlfriend', emoji: '👰' },
-  { id: '2', label: 'Husband/Boyfriend', emoji: '🤵' },
-  { id: '3', label: 'Mother', emoji: '👩' },
-  { id: '4', label: 'Father', emoji: '👨' },
-  { id: '5', label: 'Sister', emoji: '👧' },
-  { id: '6', label: 'Brother', emoji: '👦' },
-  { id: '7', label: 'Friend', emoji: '👫' },
-  { id: '8', label: 'Colleague', emoji: '🤝' },
-];
-
-export const SOCIAL_LINKS = {
-  instagram: 'https://instagram.com/veloura.ae',
-  facebook: 'https://facebook.com/veloura.ae',
-  tiktok: 'https://tiktok.com/@veloura.ae',
-  twitter: 'https://twitter.com/veloura_ae',
-  whatsapp: 'https://wa.me/971501234567',
-};
-
-export const EMIRATES = [
-  { code: 'DXB', name: 'Dubai', area: 'Dubai Emirate' },
-  { code: 'AUH', name: 'Abu Dhabi', area: 'Abu Dhabi Emirate' },
-  { code: 'SHJ', name: 'Sharjah', area: 'Sharjah Emirate' },
-  { code: 'AJM', name: 'Ajman', area: 'Ajman Emirate' },
-  { code: 'RK', name: 'Ras Al Khaimah', area: 'RAK' },
-  { code: 'FUJ', name: 'Fujairah', area: 'Fujairah Emirate' },
-  { code: 'UM', name: 'Umm Al Quwain', area: 'UAQ' },
-];
+// Discount Rules
+export const DISCOUNT_RULES = {
+  freeDelivery: 500, // Free delivery above AED 500
+  loyaltyPointsPerAED: 0.1, // 1 point per 10 AED spent
+} as const;
